@@ -1,0 +1,48 @@
+name: Daily Knowledge Base Sync
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore sync state cache
+        uses: actions/cache@v4
+        with:
+          path: data/state.json
+          key: kb-sync-state-${{ github.run_id }}
+          restore-keys: |
+            kb-sync-state-
+
+      - name: Build Docker image
+        run: docker build -t kb-sync:latest .
+
+      - name: Run daily delta sync container
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_STORE_DISPLAY_NAME: ${{ vars.GEMINI_STORE_DISPLAY_NAME || 'kb-support-docs' }}
+          MAX_ARTICLES: ${{ vars.MAX_ARTICLES || '40' }}
+        run: |
+          mkdir -p data
+          docker run --rm \
+            -e GEMINI_API_KEY="$GEMINI_API_KEY" \
+            -e GEMINI_STORE_DISPLAY_NAME="$GEMINI_STORE_DISPLAY_NAME" \
+            -e MAX_ARTICLES="$MAX_ARTICLES" \
+            -v "${{ github.workspace }}/data:/app/data" \
+            kb-sync:latest main.py | tee data/sync.log
+
+      - name: Upload run logs and summary artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-sync-run-${{ github.run_number }}
+          path: |
+            data/last_run.json
+            data/sync.log
+          retention-days: 30
