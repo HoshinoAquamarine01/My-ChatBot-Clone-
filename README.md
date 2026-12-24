@@ -48,7 +48,7 @@ Runs one full scrape → delta-detect → upload cycle, logs `added` / `updated`
 ## Daily Job Logs
 
 Scheduled daily at `02:00 UTC` via [GitHub Actions](.github/workflows/daily-sync.yml) (add `GEMINI_API_KEY` to repository Secrets):
-- **Live job logs & artifacts**: `https://github.com/<your-username>/<your-cryptic-repo>/actions/workflows/daily-sync.yml` *(replace after pushing)*
+- **Live job logs & artifacts**: https://github.com/HoshinoAquamarine01/My-ChatBot-Clone-/actions/workflows/daily-sync.yml
 
 ## Assistant Sanity Check Screenshot
 
