@@ -54,4 +54,4 @@ Scheduled daily at `02:00 UTC` via [GitHub Actions](.github/workflows/daily-sync
 
 Prompt: **"How do I add a YouTube video?"**
 
-![Assistant Screenshot](docs/assistant-screenshot.png) *(add your screenshot to `docs/assistant-screenshot.png` after running with your API key)*
+![Assistant Screenshot](docs/assistant-screenshot.png)
