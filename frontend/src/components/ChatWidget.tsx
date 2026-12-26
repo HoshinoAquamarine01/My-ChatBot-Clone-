@@ -1,4 +1,4 @@
-import { FormEvent, useRef, useState } from "react";
+import { FormEvent, ReactNode, useRef, useState } from "react";
 import { sendChatMessage } from "../api";
 
 interface Message {
@@ -14,6 +14,102 @@ const SAMPLE_QUESTIONS = [
   "How do I restore deleted content from Trash?",
   "How do I display Grafana dashboards?",
 ];
+
+function renderInlineMarkdown(text: string): ReactNode[] {
+  const tokenRegex =
+    /(\[[^\]]+\]\(https?:\/\/[^\s)]+\)|\*\*[^*]+\*\*|`[^`]+`|https?:\/\/[^\s<>"')]+)/g;
+  const nodes: ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+
+  while ((match = tokenRegex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(text.slice(lastIndex, match.index));
+    }
+
+    const token = match[0];
+    if (token.startsWith("[")) {
+      const linkMatch = token.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
+      if (linkMatch) {
+        nodes.push(
+          <a key={key++} href={linkMatch[2]} target="_blank" rel="noreferrer" className="md-link">
+            {linkMatch[1]}
+          </a>
+        );
+      } else {
+        nodes.push(token);
+      }
+    } else if (token.startsWith("**") && token.endsWith("**")) {
+      nodes.push(<strong key={key++}>{token.slice(2, -2)}</strong>);
+    } else if (token.startsWith("`") && token.endsWith("`")) {
+      nodes.push(
+        <code key={key++} className="md-code">
+          {token.slice(1, -1)}
+        </code>
+      );
+    } else if (/^https?:\/\//.test(token)) {
+      const cleanUrl = token.replace(/[.,;]+$/, "");
+      const trailing = token.slice(cleanUrl.length);
+      nodes.push(
+        <a key={key++} href={cleanUrl} target="_blank" rel="noreferrer" className="md-link">
+          {cleanUrl}
+        </a>
+      );
+      if (trailing) nodes.push(trailing);
+    } else {
+      nodes.push(token);
+    }
+
+    lastIndex = match.index + token.length;
+  }
+
+  if (lastIndex < text.length) {
+    nodes.push(text.slice(lastIndex));
+  }
+  return nodes;
+}
+
+function FormattedMessage({ text }: { text: string }) {
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const blocks: ReactNode[] = [];
+  let listItems: string[] = [];
+  let blockKey = 0;
+
+  const flushList = () => {
+    if (listItems.length === 0) return;
+    blocks.push(
+      <ul key={`ul-${blockKey++}`} className="md-list">
+        {listItems.map((item, idx) => (
+          <li key={idx}>{renderInlineMarkdown(item)}</li>
+        ))}
+      </ul>
+    );
+    listItems = [];
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    const bulletMatch = line.match(/^(?:[*•-]|\d+\.)\s+(.+)$/);
+
+    if (bulletMatch) {
+      listItems.push(bulletMatch[1]);
+      continue;
+    }
+
+    flushList();
+    if (!line) continue;
+
+    blocks.push(
+      <p key={`p-${blockKey++}`} className="md-paragraph">
+        {renderInlineMarkdown(line)}
+      </p>
+    );
+  }
+
+  flushList();
+  return <div className="msg-text">{blocks}</div>;
+}
 
 export function ChatWidget() {
   const [messages, setMessages] = useState<Message[]>([
@@ -78,7 +174,11 @@ export function ChatWidget() {
         {messages.map((msg) => (
           <div key={msg.id} className={`msg-row ${msg.role}`}>
             <div className={`msg-bubble ${msg.role} ${msg.error ? "error" : ""}`}>
-              <div className="msg-text">{msg.text}</div>
+              {msg.role === "bot" && !msg.error ? (
+                <FormattedMessage text={msg.text} />
+              ) : (
+                <div className="msg-text">{msg.text}</div>
+              )}
               {msg.citations && msg.citations.length > 0 && (
                 <div className="citations">
                   <div className="citations-label">Cited Articles</div>

@@ -206,12 +206,6 @@ button:disabled {
   text-decoration: underline;
 }
 
-.article-slug {
-  font-size: 11px;
-  color: var(--muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
 .empty-state {
   padding: 24px 0;
   text-align: center;
@@ -219,7 +213,7 @@ button:disabled {
   font-size: 13px;
 }
 
-/* Chat Widget (OptiBot Style) */
+
 .chat-card {
   display: flex;
   flex-direction: column;
@@ -277,8 +271,41 @@ button:disabled {
   padding: 10px 14px;
   border-radius: 12px;
   font-size: 14px;
-  line-height: 1.5;
-  white-space: pre-wrap;
+  line-height: 1.55;
+}
+
+.md-paragraph {
+  margin: 0 0 8px;
+}
+
+.md-paragraph:last-child {
+  margin-bottom: 0;
+}
+
+.md-list {
+  margin: 6px 0 10px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.md-list:last-child {
+  margin-bottom: 0;
+}
+
+.md-link {
+  color: var(--brand-dark);
+  text-decoration: underline;
+  word-break: break-word;
+}
+
+.md-code {
+  background: #f1f5f9;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 12.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .msg-bubble.bot {

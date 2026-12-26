@@ -112,7 +112,6 @@ export function SyncPanel() {
                 <a href={art.articleUrl || "#"} target="_blank" rel="noreferrer">
                   {art.title}
                 </a>
-                <span className="article-slug">{art.slug}.md</span>
               </li>
             ))
           )}

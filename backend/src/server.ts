@@ -46,32 +46,26 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
+function readJsonFile<T>(filePath: string): T | null {
+  if (!fs.existsSync(filePath)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(filePath, "utf-8")) as T;
+  } catch (err) {
+    console.warn(`Failed to parse JSON file ${filePath}:`, err);
+    return null;
+  }
+}
+
 app.get("/api/status", (_req, res) => {
-  let lastRun: Record<string, unknown> | null = null;
-  let stateSummary: { storeName: string | null; articleCount: number } = {
-    storeName: config.storeName ?? null,
-    articleCount: 0,
+  const lastRun = readJsonFile<Record<string, unknown>>(config.lastRunFile);
+  const state = readJsonFile<{ store_name?: string; articles?: Record<string, unknown> }>(
+    config.stateFile
+  );
+
+  const stateSummary = {
+    storeName: state?.store_name ?? config.storeName ?? null,
+    articleCount: Object.keys(state?.articles || {}).length,
   };
-
-  if (fs.existsSync(config.lastRunFile)) {
-    try {
-      lastRun = JSON.parse(fs.readFileSync(config.lastRunFile, "utf-8"));
-    } catch {
-      lastRun = null;
-    }
-  }
-
-  if (fs.existsSync(config.stateFile)) {
-    try {
-      const state = JSON.parse(fs.readFileSync(config.stateFile, "utf-8"));
-      stateSummary = {
-        storeName: state.store_name ?? stateSummary.storeName,
-        articleCount: Object.keys(state.articles || {}).length,
-      };
-    } catch {
-      // ignore malformed state
-    }
-  }
 
   res.json({ lastRun, state: stateSummary });
 });
@@ -155,14 +149,7 @@ app.post("/api/sync", (req, res) => {
 
   child.on("close", (code) => {
     syncInFlight = false;
-    let summary: Record<string, unknown> | null = null;
-    if (fs.existsSync(config.lastRunFile)) {
-      try {
-        summary = JSON.parse(fs.readFileSync(config.lastRunFile, "utf-8"));
-      } catch {
-        summary = null;
-      }
-    }
+    const summary = readJsonFile<Record<string, unknown>>(config.lastRunFile);
 
     if (code !== 0) {
       res.status(500).json({ error: `Sync exited with code ${code}`, logs, summary });

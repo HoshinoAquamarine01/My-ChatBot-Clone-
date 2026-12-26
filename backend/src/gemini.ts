@@ -44,10 +44,16 @@ async function resolveStoreName(ai: GoogleGenAI): Promise<string> {
 
 export function extractArticleUrls(text: string): string[] {
   const urls = new Set<string>();
-  const regex = /Article URL:\s*(https?:\/\/[^\s)>"']+)/gi;
+  const articleUrlRegex = /Article URL:\s*(https?:\/\/[^\s)>"']+)/gi;
   let match: RegExpExecArray | null;
-  while ((match = regex.exec(text)) !== null) {
+  while ((match = articleUrlRegex.exec(text)) !== null) {
     urls.add(match[1].replace(/[.,;]+$/, ""));
+  }
+  if (urls.size === 0) {
+    const anySupportUrlRegex = /(https?:\/\/support\.optisigns\.com\/[^\s)>"']+)/gi;
+    while ((match = anySupportUrlRegex.exec(text)) !== null) {
+      urls.add(match[1].replace(/[.,;]+$/, ""));
+    }
   }
   return Array.from(urls).slice(0, 3);
 }
